@@ -1,4 +1,4 @@
- 
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -7,13 +7,9 @@
 <title>ClipAI Studio</title>
 <style>
 :root {
-  --bg:#080b14;
-  --panel:#111827;
-  --line:#273449;
-  --blue:#2563eb;
-  --purple:#8b5cf6;
-  --text:#f8fafc;
-  --muted:#94a3b8;
+  --bg:#080b14;--panel:#111827;--line:#273449;
+  --blue:#2563eb;--purple:#8b5cf6;
+  --text:#f8fafc;--muted:#94a3b8;
 }
 *{box-sizing:border-box}
 body{
@@ -39,7 +35,7 @@ button{
  color:white;border:0;border-radius:10px;padding:13px 18px;
  font-weight:bold;cursor:pointer;
 }
-button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.5;cursor:wait}
 input,select{
  width:100%;padding:13px;background:#080d18;
  border:1px solid var(--line);border-radius:9px;
@@ -56,6 +52,7 @@ video{width:100%;border-radius:12px;margin-top:15px;background:#000}
 .status{
  padding:13px;background:#142b27;color:#9ce9c8;
  border-radius:9px;margin-top:14px;display:none;
+ overflow-wrap:anywhere;
 }
 .clip{
  background:#192235;padding:15px;border-radius:12px;
@@ -102,8 +99,8 @@ footer{text-align:center;color:var(--muted);padding:30px}
    <video id="player" controls style="display:none"></video>
 
    <h3>Ou cole um link</h3>
-   <input id="videoLink" placeholder="https://youtube.com/...">
-   <button class="full" id="checkLink">Registrar link</button>
+   <input id="videoLink" placeholder="Link da Kick, YouTube ou Twitch">
+   <button class="full" id="checkLink">Verificar link</button>
    <p id="linkMessage"></p>
   </section>
 
@@ -140,7 +137,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
     <option>Reações</option>
    </select>
 
-   <button class="full" id="generate">✨ Preparar cortes</button>
+   <button class="full" id="generate">✨ Enviar para processamento</button>
    <div class="status" id="status"></div>
   </section>
  </div>
@@ -159,93 +156,118 @@ footer{text-align:center;color:var(--muted);padding:30px}
   <div class="clip">💬 Transcrição e legendas automáticas</div>
   <div class="clip">📱 Exportação para TikTok, Reels e Shorts</div>
   <div class="clip">📥 Download dos vídeos editados</div>
-  <p>Essas funções precisam de integração com um servidor de processamento e serviços de IA.</p>
  </section>
 </main>
 
 <footer>ClipAI Studio © 2026 — Seu conteúdo, seus melhores momentos.</footer>
 
 <script>
+const API_URL = 'https://clipai-studio-jbsc.onrender.com';
+
 const fileInput = document.getElementById('videoFile');
 const player = document.getElementById('player');
 const fileName = document.getElementById('fileName');
 const statusBox = document.getElementById('status');
+const linkMessage = document.getElementById('linkMessage');
 
 let selectedVideo = null;
 let videoURL = null;
+let selectedLink = null;
 
-fileInput.addEventListener('change', function(){
- const file = this.files[0];
- if(!file) return;
+function mostrarStatus(mensagem) {
+  statusBox.style.display = 'block';
+  statusBox.textContent = mensagem;
+}
 
- if(!file.type.startsWith('video/')){
-  alert('Selecione um arquivo de vídeo válido.');
-  return;
- }
+function identificarPlataforma(link) {
+  try {
+    const host = new URL(link).hostname.toLowerCase();
 
- selectedVideo = file;
+    if (host === 'kick.com' || host.endsWith('.kick.com')) return 'Kick';
+    if (host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtu.be') return 'YouTube';
+    if (host === 'twitch.tv' || host.endsWith('.twitch.tv')) return 'Twitch';
 
- if(videoURL) URL.revokeObjectURL(videoURL);
- videoURL = URL.createObjectURL(file);
+    return null;
+  } catch {
+    return null;
+  }
+}
 
- player.src = videoURL;
- player.style.display = 'block';
- fileName.textContent = 'Vídeo: ' + file.name;
- statusBox.style.display = 'block';
- statusBox.textContent = 'Vídeo carregado com sucesso!';
+fileInput.addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith('video/')) {
+    alert('Selecione um arquivo de vídeo válido.');
+    return;
+  }
+
+  selectedVideo = file;
+  selectedLink = null;
+
+  if (videoURL) URL.revokeObjectURL(videoURL);
+
+  videoURL = URL.createObjectURL(file);
+  player.src = videoURL;
+  player.style.display = 'block';
+  fileName.textContent = 'Vídeo: ' + file.name;
+
+  mostrarStatus('Vídeo selecionado. Pronto para enviar ao servidor!');
 });
 
-document.getElementById('checkLink').onclick = function(){
- const link = document.getElementById('videoLink').value.trim();
- const message = document.getElementById('linkMessage');
+document.getElementById('checkLink').onclick = async function() {
+  const link = document.getElementById('videoLink').value.trim();
 
- try{
-  const url = new URL(link);
-  if(!['http:','https:'].includes(url.protocol)) throw Error();
-  message.textContent = 'Link registrado. A importação depende de integração com a plataforma.';
- }catch(e){
-  message.textContent = 'Digite um link válido.';
- }
+  if (!link) {
+    linkMessage.textContent = 'Cole um link primeiro.';
+    return;
+  }
+
+  const plataforma = identificarPlataforma(link);
+
+  if (!plataforma) {
+    linkMessage.textContent = 'Link não reconhecido. Use Kick, YouTube ou Twitch.';
+    return;
+  }
+
+  linkMessage.textContent = 'Verificando link no servidor...';
+
+  try {
+    const resposta = await fetch(API_URL + '/api/verificar-link', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url: link})
+    });
+
+    const resultado = await resposta.json();
+
+    if (!resposta.ok) {
+      throw new Error(resultado.erro || 'Erro ao verificar link.');
+    }
+
+    selectedLink = link;
+    selectedVideo = null;
+
+    linkMessage.textContent =
+      resultado.plataforma + ' reconhecido! ' + resultado.mensagem;
+
+  } catch (erro) {
+    linkMessage.textContent = 'Erro de conexão: ' + erro.message;
+  }
 };
-
-document.getElementById('generate').onclick = function(){
- if(!selectedVideo){
-  statusBox.style.display = 'block';
-  statusBox.textContent = 'Primeiro envie um vídeo do seu dispositivo.';
-  return;
- }
-
- const format = document.getElementById('format').value;
- const duration = document.getElementById('duration').value;
- const style = document.getElementById('style').value;
-
- document.getElementById('results').innerHTML = `
-  <div class="clip">
-   <span class="badge">VÍDEO CARREGADO</span>
-   <h3>${selectedVideo.name}</h3>
-   <p>Formato: ${format}</p>
-   <p>Duração escolhida: ${duration}</p>
-   <p>Estilo: ${style}</p>
-   <p>O vídeo está pronto para a próxima etapa de processamento.</p>
-  </div>
- `;
-
- statusBox.style.display = 'block';
- statusBox.textContent = 'Configurações salvas! A detecção automática por IA ainda precisa ser conectada.';
-};
- 
-const API_URL = 'https://clipai-studio-jbsc.onrender.com';
 
 async function enviarVideoAoServidor() {
   if (!selectedVideo) {
-    alert('Selecione um vídeo primeiro!');
+    mostrarStatus('Selecione um vídeo primeiro.');
     return;
   }
 
   const formData = new FormData();
   formData.append('video', selectedVideo);
 
-  statusBox.textContent = 'Enviando vídeo...';
+  const botao = document.getElementById('generate');
+  botao.disabled = true;
+  mostrarStatus('Enviando vídeo ao servidor...');
 
   try {
     const resposta = await fetch(API_URL + '/api/upload', {
@@ -256,17 +278,35 @@ async function enviarVideoAoServidor() {
     const resultado = await resposta.json();
 
     if (!resposta.ok) {
-      throw new Error(resultado.erro || 'Erro no envio');
+      throw new Error(resultado.erro || 'Erro no envio.');
     }
 
-    statusBox.textContent = 'Vídeo enviado com sucesso!';
+    document.getElementById('results').textContent =
+      'Vídeo recebido pelo servidor: ' + resultado.arquivo;
+
+    mostrarStatus('Vídeo recebido com sucesso! A geração de cortes por IA ainda precisa ser integrada.');
+
   } catch (erro) {
-    statusBox.textContent = 'Erro: ' + erro.message;
+    mostrarStatus('Falha no envio: ' + erro.message);
+  } finally {
+    botao.disabled = false;
   }
 }
- 
+
+document.getElementById('generate').onclick = async function() {
+  if (selectedVideo) {
+    await enviarVideoAoServidor();
+    return;
+  }
+
+  if (selectedLink) {
+    mostrarStatus('Link reconhecido. Para processar, precisamos configurar uma integração autorizada para obter o vídeo.');
+    return;
+  }
+
+  mostrarStatus('Primeiro selecione um vídeo ou verifique um link.');
+};
 </script>
 
 </body>
 </html>
-
