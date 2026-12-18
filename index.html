@@ -233,6 +233,38 @@ document.getElementById('generate').onclick = function(){
  statusBox.style.display = 'block';
  statusBox.textContent = 'Configurações salvas! A detecção automática por IA ainda precisa ser conectada.';
 };
+ 
+const API_URL = 'https://clipai-studio-jbsc.onrender.com';
+
+async function enviarVideoAoServidor() {
+  if (!selectedVideo) {
+    alert('Selecione um vídeo primeiro!');
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('video', selectedVideo);
+
+  statusBox.textContent = 'Enviando vídeo...';
+
+  try {
+    const resposta = await fetch(API_URL + '/api/upload', {
+      method: 'POST',
+      body: formData
+    });
+
+    const resultado = await resposta.json();
+
+    if (!resposta.ok) {
+      throw new Error(resultado.erro || 'Erro no envio');
+    }
+
+    statusBox.textContent = 'Vídeo enviado com sucesso!';
+  } catch (erro) {
+    statusBox.textContent = 'Erro: ' + erro.message;
+  }
+}
+ 
 </script>
 
 </body>
