@@ -1,0 +1,240 @@
+ 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipAI Studio</title>
+<style>
+:root {
+  --bg:#080b14;
+  --panel:#111827;
+  --line:#273449;
+  --blue:#2563eb;
+  --purple:#8b5cf6;
+  --text:#f8fafc;
+  --muted:#94a3b8;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:radial-gradient(circle at top right,#20204b,var(--bg) 45%);
+ color:var(--text);font-family:Arial,sans-serif;
+}
+header{
+ padding:20px 6%;display:flex;justify-content:space-between;
+ align-items:center;border-bottom:1px solid var(--line);
+}
+.logo{font-size:23px;font-weight:bold}
+.logo span{color:#8b5cf6}
+main{max-width:1150px;margin:35px auto;padding:0 18px}
+h1{font-size:34px;margin-bottom:8px}
+p{color:var(--muted);line-height:1.5}
+.card{
+ background:var(--panel);border:1px solid var(--line);
+ border-radius:16px;padding:22px;margin-bottom:20px;
+}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:20px}
+button{
+ background:linear-gradient(110deg,var(--blue),var(--purple));
+ color:white;border:0;border-radius:10px;padding:13px 18px;
+ font-weight:bold;cursor:pointer;
+}
+button:hover{filter:brightness(1.15)}
+input,select{
+ width:100%;padding:13px;background:#080d18;
+ border:1px solid var(--line);border-radius:9px;
+ color:white;margin:7px 0 15px;
+}
+.upload{
+ border:2px dashed #52617b;border-radius:14px;
+ padding:30px;text-align:center;cursor:pointer;
+}
+.upload:hover{border-color:#8b5cf6}
+.upload input{display:none}
+video{width:100%;border-radius:12px;margin-top:15px;background:#000}
+.full{width:100%}
+.status{
+ padding:13px;background:#142b27;color:#9ce9c8;
+ border-radius:9px;margin-top:14px;display:none;
+}
+.clip{
+ background:#192235;padding:15px;border-radius:12px;
+ margin-top:12px;border:1px solid var(--line);
+}
+.badge{
+ display:inline-block;background:#302451;color:#c4b5fd;
+ padding:6px 10px;border-radius:20px;font-size:12px;
+}
+footer{text-align:center;color:var(--muted);padding:30px}
+@media(max-width:750px){
+ .grid{grid-template-columns:1fr}
+ h1{font-size:27px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">▶ ClipAI <span>Studio</span></div>
+ <span class="badge">ESTÚDIO DE VÍDEOS</span>
+</header>
+
+<main>
+ <div style="margin-bottom:25px">
+  <span class="badge">INTELIGÊNCIA PARA CRIADORES</span>
+  <h1>Transforme vídeos em cortes.</h1>
+  <p>Envie seu vídeo, configure seus cortes e prepare conteúdo para suas redes sociais.</p>
+ </div>
+
+ <div class="grid">
+  <section class="card">
+   <h2>🎬 Adicionar vídeo</h2>
+   <p>Envie um vídeo do celular ou computador.</p>
+
+   <label class="upload">
+    <div style="font-size:38px">☁️</div>
+    <strong>Escolher vídeo</strong>
+    <p>Toque aqui para selecionar MP4, MOV ou WebM</p>
+    <input type="file" id="videoFile" accept="video/*">
+   </label>
+
+   <p id="fileName">Nenhum vídeo selecionado.</p>
+   <video id="player" controls style="display:none"></video>
+
+   <h3>Ou cole um link</h3>
+   <input id="videoLink" placeholder="https://youtube.com/...">
+   <button class="full" id="checkLink">Registrar link</button>
+   <p id="linkMessage"></p>
+  </section>
+
+  <section class="card">
+   <h2>⚙️ Configurações</h2>
+
+   <label>Formato dos cortes</label>
+   <select id="format">
+    <option>Vertical 9:16</option>
+    <option>Horizontal 16:9</option>
+    <option>Quadrado 1:1</option>
+   </select>
+
+   <label>Duração</label>
+   <select id="duration">
+    <option>15 a 30 segundos</option>
+    <option>30 a 60 segundos</option>
+    <option>60 a 90 segundos</option>
+    <option>Até 3 minutos</option>
+   </select>
+
+   <label>Legendas</label>
+   <select id="captions">
+    <option>Português</option>
+    <option>Inglês</option>
+    <option>Sem legendas</option>
+   </select>
+
+   <label>Estilo dos cortes</label>
+   <select id="style">
+    <option>Melhores momentos</option>
+    <option>Engraçados</option>
+    <option>Informativos</option>
+    <option>Reações</option>
+   </select>
+
+   <button class="full" id="generate">✨ Preparar cortes</button>
+   <div class="status" id="status"></div>
+  </section>
+ </div>
+
+ <section class="card">
+  <h2>✂️ Meus cortes</h2>
+  <p>Seus projetos e resultados aparecerão nesta área.</p>
+  <div id="results">
+   <p>Nenhum corte preparado ainda.</p>
+  </div>
+ </section>
+
+ <section class="card">
+  <h2>🚀 Próximas funcionalidades</h2>
+  <div class="clip">🤖 Identificação automática dos melhores momentos por IA</div>
+  <div class="clip">💬 Transcrição e legendas automáticas</div>
+  <div class="clip">📱 Exportação para TikTok, Reels e Shorts</div>
+  <div class="clip">📥 Download dos vídeos editados</div>
+  <p>Essas funções precisam de integração com um servidor de processamento e serviços de IA.</p>
+ </section>
+</main>
+
+<footer>ClipAI Studio © 2026 — Seu conteúdo, seus melhores momentos.</footer>
+
+<script>
+const fileInput = document.getElementById('videoFile');
+const player = document.getElementById('player');
+const fileName = document.getElementById('fileName');
+const statusBox = document.getElementById('status');
+
+let selectedVideo = null;
+let videoURL = null;
+
+fileInput.addEventListener('change', function(){
+ const file = this.files[0];
+ if(!file) return;
+
+ if(!file.type.startsWith('video/')){
+  alert('Selecione um arquivo de vídeo válido.');
+  return;
+ }
+
+ selectedVideo = file;
+
+ if(videoURL) URL.revokeObjectURL(videoURL);
+ videoURL = URL.createObjectURL(file);
+
+ player.src = videoURL;
+ player.style.display = 'block';
+ fileName.textContent = 'Vídeo: ' + file.name;
+ statusBox.style.display = 'block';
+ statusBox.textContent = 'Vídeo carregado com sucesso!';
+});
+
+document.getElementById('checkLink').onclick = function(){
+ const link = document.getElementById('videoLink').value.trim();
+ const message = document.getElementById('linkMessage');
+
+ try{
+  const url = new URL(link);
+  if(!['http:','https:'].includes(url.protocol)) throw Error();
+  message.textContent = 'Link registrado. A importação depende de integração com a plataforma.';
+ }catch(e){
+  message.textContent = 'Digite um link válido.';
+ }
+};
+
+document.getElementById('generate').onclick = function(){
+ if(!selectedVideo){
+  statusBox.style.display = 'block';
+  statusBox.textContent = 'Primeiro envie um vídeo do seu dispositivo.';
+  return;
+ }
+
+ const format = document.getElementById('format').value;
+ const duration = document.getElementById('duration').value;
+ const style = document.getElementById('style').value;
+
+ document.getElementById('results').innerHTML = `
+  <div class="clip">
+   <span class="badge">VÍDEO CARREGADO</span>
+   <h3>${selectedVideo.name}</h3>
+   <p>Formato: ${format}</p>
+   <p>Duração escolhida: ${duration}</p>
+   <p>Estilo: ${style}</p>
+   <p>O vídeo está pronto para a próxima etapa de processamento.</p>
+  </div>
+ `;
+
+ statusBox.style.display = 'block';
+ statusBox.textContent = 'Configurações salvas! A detecção automática por IA ainda precisa ser conectada.';
+};
+</script>
+
+</body>
+</html>
+
